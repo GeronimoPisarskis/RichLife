@@ -1,9 +1,18 @@
 import { StyleSheet, Text, View } from "react-native";
-import { useTheme } from "../../src/context/ThemeContext";
+import { useLanguage } from "../context/LanguageContext";
+import { useTheme } from "../context/ThemeContext";
 import { formatCurrency } from "../utils/formatters";
+
+const COPY = {
+  es: { title: "Resumen del mes", income: "Ingresos", expenses: "Gastos", savings: "Ahorro potencial" },
+  en: { title: "Monthly summary", income: "Income", expenses: "Expenses", savings: "Potential savings" },
+  fr: { title: "Résumé du mois", income: "Revenus", expenses: "Dépenses", savings: "Économies potentielles" },
+};
 
 const SummaryCard = ({ income, expenses, savings }) => {
   const { colors } = useTheme();
+  const { language } = useLanguage();
+  const copy = COPY[language] || COPY.es;
 
   return (
     <View
@@ -13,137 +22,48 @@ const SummaryCard = ({ income, expenses, savings }) => {
       ]}
     >
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>
-          Résumé du mois
-        </Text>
+        <Text style={[styles.title, { color: colors.text }]}>{copy.title}</Text>
       </View>
 
       <View style={styles.row}>
-        <View
-          style={[
-            styles.item,
-            styles.incomeBorder,
-            { borderColor: colors.income || "#10B981" },
-          ]}
-        >
-          <Text style={[styles.label, { color: colors.textLight }]}>
-            Revenus
-          </Text>
+        <View style={[styles.item, styles.incomeBorder, { borderColor: colors.income || "#10B981" }]}>
+          <Text style={[styles.label, { color: colors.textLight }]}>{copy.income}</Text>
           <Text style={[styles.amount, { color: colors.income || "#10B981" }]}>
             {formatCurrency(income)}
           </Text>
         </View>
 
-        <View
-          style={[
-            styles.item,
-            styles.expenseBorder,
-            { borderColor: colors.expense || "#EF4444" },
-          ]}
-        >
-          <Text style={[styles.label, { color: colors.textLight }]}>
-            Dépenses
-          </Text>
+        <View style={[styles.item, styles.expenseBorder, { borderColor: colors.expense || "#EF4444" }]}>
+          <Text style={[styles.label, { color: colors.textLight }]}>{copy.expenses}</Text>
           <Text style={[styles.amount, { color: colors.expense || "#EF4444" }]}>
             {formatCurrency(expenses)}
           </Text>
         </View>
       </View>
 
-      <View
-        style={[
-          styles.savingsContainer,
-          { backgroundColor: colors.background || "rgba(0,0,0,0.05)" },
-        ]}
-      >
-        <Text style={[styles.savingsLabel, { color: colors.textLight }]}>
-          Économies potentielles
-        </Text>
-        <Text
-          style={[
-            styles.savingsAmount,
-            {
-              color:
-                savings >= 0
-                  ? colors.savings || "#10B981"
-                  : colors.danger || "#EF4444",
-            },
-          ]}
-        >
+      <View style={[styles.savingsContainer, { backgroundColor: colors.background || "rgba(0,0,0,0.05)" }]}>
+        <Text style={[styles.savingsLabel, { color: colors.textLight }]}>{copy.savings}</Text>
+        <Text style={[styles.savingsAmount, { color: savings >= 0 ? colors.income || "#10B981" : colors.expense || "#EF4444" }]}>
           {formatCurrency(savings)}
         </Text>
-        {savings < 0 && (
-          <Text style={[styles.warning, { color: colors.danger || "#EF4444" }]}>
-            ⚠️ Vous dépensez plus que vos revenus
-          </Text>
-        )}
       </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    borderRadius: 16,
-    padding: 16,
-    marginHorizontal: 16,
-    marginVertical: 8,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  header: {
-    marginBottom: 16,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: "bold",
-  },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 16,
-  },
-  item: {
-    flex: 1,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  incomeBorder: {
-    marginRight: 8,
-  },
-  expenseBorder: {
-    marginLeft: 8,
-  },
-  label: {
-    fontSize: 14,
-    marginBottom: 4,
-  },
-  amount: {
-    fontSize: 18,
-    fontWeight: "bold",
-  },
-  savingsContainer: {
-    padding: 16,
-    borderRadius: 12,
-    alignItems: "center",
-  },
-  savingsLabel: {
-    fontSize: 14,
-    marginBottom: 4,
-  },
-  savingsAmount: {
-    fontSize: 24,
-    fontWeight: "bold",
-  },
-  warning: {
-    fontSize: 12,
-    marginTop: 8,
-    textAlign: "center",
-  },
+  container: { borderRadius: 16, padding: 16, marginBottom: 16 },
+  header: { marginBottom: 12 },
+  title: { fontSize: 18, fontWeight: "700" },
+  row: { flexDirection: "row", gap: 12, marginBottom: 12 },
+  item: { flex: 1, borderWidth: 1, borderRadius: 12, padding: 12 },
+  incomeBorder: {},
+  expenseBorder: {},
+  label: { fontSize: 12, marginBottom: 4 },
+  amount: { fontSize: 16, fontWeight: "700" },
+  savingsContainer: { borderRadius: 12, padding: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  savingsLabel: { fontSize: 13, fontWeight: "500" },
+  savingsAmount: { fontSize: 16, fontWeight: "700" },
 });
 
 export default SummaryCard;

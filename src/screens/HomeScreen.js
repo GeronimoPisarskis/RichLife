@@ -1,3 +1,4 @@
+import { useLanguage } from "../context/LanguageContext";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router/react-navigation";
 import { useCallback, useState } from "react";
@@ -21,7 +22,14 @@ import {
 import { formatMonth } from "../utils/formatters";
 import { loadTransactions, saveTransactions } from "../utils/storage";
 
+const HOME_COPY = {
+  es: { deleteTitle: "Eliminar", deleteMsg: "¿Querés eliminar esta transacción?", cancel: "Cancelar" },
+  en: { deleteTitle: "Delete", deleteMsg: "Delete this transaction?", cancel: "Cancel" },
+  fr: { deleteTitle: "Supprimer", deleteMsg: "Voulez-vous supprimer cette transaction ?", cancel: "Annuler" },
+};
 const HomeScreen = ({ navigation }) => {
+  const { language } = useLanguage();
+  const copy = HOME_COPY[language] || HOME_COPY.es;
   const [transactions, setTransactions] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -44,10 +52,10 @@ const HomeScreen = ({ navigation }) => {
   };
 
   const handleDelete = (id) => {
-    Alert.alert("Supprimer", "Voulez-vous supprimer cette transaction ?", [
-      { text: "Annuler", style: "cancel" },
+    Alert.alert(copy.deleteTitle, copy.deleteMsg, [
+      { text: copy.cancel, style: "cancel" },
       {
-        text: "Supprimer",
+        text: copy.deleteTitle,
         style: "destructive",
         onPress: async () => {
           const newTransactions = transactions.filter((t) => t.id !== id);

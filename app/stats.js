@@ -1,3 +1,4 @@
+import { useLanguage } from "../src/context/LanguageContext";
 // app/stats.js
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router/react-navigation";
@@ -8,7 +9,14 @@ import { COLORS } from "../src/constants/colors";
 import { formatCurrency } from "../src/utils/formatters";
 import { loadTransactions } from "../src/utils/storage";
 
+const STATS_COPY = {
+  es: { thisMonth: "Este mes", income: "Ingresos", expenses: "Gastos", byCategory: "Gastos por categoría", savings: "Ahorros" },
+  en: { thisMonth: "This month", income: "Income", expenses: "Expenses", byCategory: "Expenses by category", savings: "Savings" },
+  fr: { thisMonth: "Ce mois-ci", income: "Revenus", expenses: "Dépenses", byCategory: "Dépenses par catégorie", savings: "Économies" },
+};
 export default function StatsScreen() {
+  const { language } = useLanguage();
+  const copy = STATS_COPY[language] || STATS_COPY.es;
   const [transactions, setTransactions] = useState([]);
 
   useFocusEffect(
@@ -68,12 +76,12 @@ export default function StatsScreen() {
   return (
     <ScrollView style={styles.container}>
       <View style={styles.monthlyCard}>
-        <Text style={styles.cardTitle}>Ce mois-ci</Text>
+        <Text style={styles.cardTitle}>{copy.thisMonth}</Text>
 
         <View style={styles.monthlyRow}>
           <View style={styles.monthlyItem}>
             <Ionicons name="arrow-down" size={24} color={COLORS.income} />
-            <Text style={styles.monthlyLabel}>Revenus</Text>
+            <Text style={styles.monthlyLabel}>{copy.income}</Text>
             <Text style={[styles.monthlyAmount, { color: COLORS.income }]}>
               {formatCurrency(monthly.income)}
             </Text>
@@ -81,7 +89,7 @@ export default function StatsScreen() {
 
           <View style={styles.monthlyItem}>
             <Ionicons name="arrow-up" size={24} color={COLORS.expense} />
-            <Text style={styles.monthlyLabel}>Dépenses</Text>
+            <Text style={styles.monthlyLabel}>{copy.expenses}</Text>
             <Text style={[styles.monthlyAmount, { color: COLORS.expense }]}>
               {formatCurrency(monthly.expenses)}
             </Text>
@@ -89,7 +97,7 @@ export default function StatsScreen() {
         </View>
 
         <View style={styles.savingsContainer}>
-          <Text style={styles.savingsLabel}>Économies</Text>
+          <Text style={styles.savingsLabel}>{copy.savings}</Text>
           <Text
             style={[
               styles.savingsAmount,
@@ -102,7 +110,7 @@ export default function StatsScreen() {
       </View>
 
       <View style={styles.categoriesCard}>
-        <Text style={styles.cardTitle}>Dépenses par catégorie</Text>
+        <Text style={styles.cardTitle}>{copy.byCategory}</Text>
 
         {categoryStats.length === 0 ? (
           <Text style={styles.noData}>Aucune dépense enregistrée</Text>

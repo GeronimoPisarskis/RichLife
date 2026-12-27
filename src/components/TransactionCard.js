@@ -1,16 +1,20 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { useTheme } from "../../src/context/ThemeContext";
 import { CATEGORIES } from "../constants/categories";
-import { formatCurrency, formatDate } from "../utils/formatters";
+import { useCurrency } from "../context/CurrencyContext";
+import { useLanguage } from "../context/LanguageContext";
+import { useTheme } from "../context/ThemeContext";
+import { formatDate } from "../utils/formatters";
 
 const TransactionCard = ({ transaction, onDelete, onPress }) => {
   const { colors } = useTheme();
+  const { formatCurrency } = useCurrency(); // moneda elegida por el usuario
+  const { t, locale } = useLanguage(); // idioma elegido por el usuario
 
-  // Trouver la catégorie correspondante
   const category =
     CATEGORIES.find((c) => c.id === transaction.category) || CATEGORIES[8];
+  const categoryName = t.txCategories?.[category.id] ?? category.name;
 
   return (
     <TouchableOpacity
@@ -20,12 +24,7 @@ const TransactionCard = ({ transaction, onDelete, onPress }) => {
       ]}
       onPress={onPress}
     >
-      <View
-        style={[
-          styles.iconContainer,
-          { backgroundColor: category.color + "20" },
-        ]}
-      >
+      <View style={[styles.iconContainer, { backgroundColor: category.color + "20" }]}>
         <Ionicons name={category.icon} size={24} color={category.color} />
       </View>
 
@@ -33,11 +32,9 @@ const TransactionCard = ({ transaction, onDelete, onPress }) => {
         <Text style={[styles.description, { color: colors.text }]}>
           {transaction.description}
         </Text>
-        <Text style={[styles.category, { color: colors.textLight }]}>
-          {category.name}
-        </Text>
+        <Text style={[styles.category, { color: colors.textLight }]}>{categoryName}</Text>
         <Text style={[styles.date, { color: colors.textLight }]}>
-          {formatDate(transaction.date)}
+          {formatDate(transaction.date, locale)}
         </Text>
       </View>
 
@@ -58,11 +55,7 @@ const TransactionCard = ({ transaction, onDelete, onPress }) => {
         </Text>
 
         <TouchableOpacity onPress={onDelete} style={styles.deleteButton}>
-          <Ionicons
-            name="trash-outline"
-            size={20}
-            color={colors.danger || "#EF4444"}
-          />
+          <Ionicons name="trash-outline" size={20} color={colors.danger || "#EF4444"} />
         </TouchableOpacity>
       </View>
     </TouchableOpacity>
@@ -90,33 +83,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginRight: 12,
   },
-  details: {
-    flex: 1,
-  },
-  description: {
-    fontSize: 16,
-    fontWeight: "500",
-    marginBottom: 2,
-  },
-  category: {
-    fontSize: 13,
-    marginBottom: 2,
-  },
-  date: {
-    fontSize: 11,
-  },
-  rightContainer: {
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-  },
-  amount: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginBottom: 4,
-  },
-  deleteButton: {
-    padding: 4,
-  },
+  details: { flex: 1 },
+  description: { fontSize: 16, fontWeight: "500", marginBottom: 2 },
+  category: { fontSize: 13, marginBottom: 2 },
+  date: { fontSize: 11 },
+  rightContainer: { alignItems: "flex-end", justifyContent: "space-between" },
+  amount: { fontSize: 16, fontWeight: "600", marginBottom: 4 },
+  deleteButton: { padding: 4 },
 });
 
 export default TransactionCard;

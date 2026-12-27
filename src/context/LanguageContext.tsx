@@ -1,68 +1,11 @@
-// import AsyncStorage from "@react-native-async-storage/async-storage";
-// import React, { createContext, useContext, useEffect, useState } from "react";
-// import { Language, translations } from "../constants/translations";
-//
-// const LANGUAGE_STORAGE_KEY = "@finance_app_language";
-//
-// interface LanguageContextType {
-//   language: Language;
-//   setLanguage: (lang: Language) => Promise<void>;
-//   //   t: any; // Fonction de traduction
-//   t: (typeof translations)["fr"];
-// }
-//
-// const LanguageContext = createContext<LanguageContextType | undefined>(
-//   undefined,
-// );
-//
-// export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
-//   children,
-// }) => {
-//   const [language, setLangState] = useState<Language>("fr");
-//
-//   useEffect(() => {
-//     loadLanguage();
-//   }, []);
-//
-//   const loadLanguage = async () => {
-//     const saved = await AsyncStorage.getItem(LANGUAGE_STORAGE_KEY);
-//     if (saved) setLangState(saved as Language);
-//   };
-//
-//   const setLanguage = async (lang: Language) => {
-//     setLangState(lang);
-//     await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
-//   };
-//
-//   // Helper pour accéder aux traductions (ex: t.home.title)
-//   const t = translations[language];
-//
-//   return (
-//     <LanguageContext.Provider value={{ language, setLanguage, t }}>
-//       {children}
-//     </LanguageContext.Provider>
-//   );
-// };
-//
-// export const useLanguage = () => {
-//   const context = useContext(LanguageContext);
-//   if (!context)
-//     throw new Error("useLanguage must be used within LanguageProvider");
-//   return context;
-// };
-
-
-
-
-
 // src/context/LanguageContext.tsx
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { Language, translations } from "../constants/translations";
+import { ExtraTranslation, extraTranslations, mergeDeep } from "../constants/translations.extra";
 
 const LANGUAGE_STORAGE_KEY = "@finance_app_language";
 
-// Liste des langues disponibles
 export const AVAILABLE_LANGUAGES: { code: Language; name: string; flag: string }[] = [
   { code: "fr", name: "Français", flag: "🇫🇷" },
   { code: "en", name: "English", flag: "🇺🇸" },
@@ -71,43 +14,76 @@ export const AVAILABLE_LANGUAGES: { code: Language; name: string; flag: string }
   { code: "ru", name: "Русский", flag: "🇷🇺" },
 ];
 
+// Locale para fechas y números según el idioma elegido
+const LOCALES: Record<Language, string> = {
+  fr: "fr-FR",
+  en: "en-US",
+  es: "es-ES",
+  de: "de-DE",
+  ru: "ru-RU",
+};
+
+export type AppTranslations = typeof translations.fr & ExtraTranslation;
+
 interface LanguageContextType {
   language: Language;
+  locale: string;
   setLanguage: (lang: Language) => Promise<void>;
-  t: typeof translations.fr;
+  t: AppTranslations;
   availableLanguages: typeof AVAILABLE_LANGUAGES;
 }
 
-const LanguageContext = createContext<LanguageContextType | undefined>(
-  undefined,
-);
+const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
-  const [language, setLangState] = useState<Language>("fr");
+const isSupported = (code: string | null | undefined): code is Language =>
+  !!code && AVAILABLE_LANGUAGES.some((l) => l.code === code);
+
+// Idioma del dispositivo (primer arranque). Si no está soportado → inglés.
+const getDeviceLanguage = (): Language => {
+  try {
+    const code = Intl.DateTimeFormat().resolvedOptions().locale.slice(0, 2);
+    return isSupported(code) ? code : "en";
+  } catch {
+    return "en";
+  }
+};
+
+export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [language, setLangState] = useState<Language>(getDeviceLanguage());
 
   useEffect(() => {
-    loadLanguage();
+    (async () => {
+      try {
+        const saved = await AsyncStorage.getItem(LANGUAGE_STORAGE_KEY);
+        if (isSupported(saved)) setLangState(saved);
+      } catch (error) {
+        console.error("Language load error:", error);
+      }
+    })();
   }, []);
-
-  const loadLanguage = async () => {
-    const saved = await AsyncStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (saved && ["fr", "en", "es", "de", "ru"].includes(saved)) {
-      setLangState(saved as Language);
-    }
-  };
 
   const setLanguage = async (lang: Language) => {
     setLangState(lang);
-    await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+    try {
+      await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+    } catch (error) {
+      console.error("Language save error:", error);
+    }
   };
 
-  const t = translations[language];
+  // Traducciones base + traducciones nuevas, fusionadas una sola vez por idioma
+  const t = useMemo(
+    () =>
+      mergeDeep(
+        translations[language] as unknown as typeof translations.fr,
+        extraTranslations[language],
+      ) as AppTranslations,
+    [language],
+  );
 
   return (
     <LanguageContext.Provider
-      value={{ language, setLanguage, t, availableLanguages: AVAILABLE_LANGUAGES }}
+      value={{ language, locale: LOCALES[language], setLanguage, t, availableLanguages: AVAILABLE_LANGUAGES }}
     >
       {children}
     </LanguageContext.Provider>
@@ -116,7 +92,6 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
 
 export const useLanguage = () => {
   const context = useContext(LanguageContext);
-  if (!context)
-    throw new Error("useLanguage must be used within LanguageProvider");
+  if (!context) throw new Error("useLanguage must be used within LanguageProvider");
   return context;
 };

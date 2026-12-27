@@ -1,14 +1,15 @@
 export const COLORS = {
-  primary: "#6366F1", // Indigo
-  secondary: "#10B981", // Vert
-  danger: "#EF4444", // Rouge
-  warning: "#F59E0B", // Orange
-  background: "#F9FAFB",
+  primary: "#0F766E",
+  secondary: "#10B981",
+  danger: "#DC2626",
+  warning: "#D97706",
+  background: "#F8FAFC",
   surface: "#FFFFFF",
-  text: "#1F2937",
-  textLight: "#bbc7e0ff",
-  income: "#10B981",
-  expense: "#EF4444",
-  savings: "#6366F1",
-  success: "#10B981",
+  text: "#0F172A",
+  textLight: "#64748B",
+  income: "#059669",
+  expense: "#DC2626",
+  savings: "#0F766E",
+  success: "#059669",
+  border: "#E2E8F0",
 };

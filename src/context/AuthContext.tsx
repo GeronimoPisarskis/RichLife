@@ -1,81 +1,11 @@
-// import React, { createContext, useContext, useEffect, useState } from 'react';
-// import { supabase } from '../lib/supabase';
-// import { Session, User } from '@supabase/supabase-js';
-//
-// interface AuthContextType {
-//   session: Session | null;
-//   user: User | null;
-//   isLoading: boolean;
-//   signUp: (email: string, password: string) => Promise<{ error: any | null }>;
-//   signIn: (email: string, password: string) => Promise<{ error: any | null }>;
-//   signOut: () => Promise<void>;
-// }
-//
-// const AuthContext = createContext<AuthContextType>({} as AuthContextType);
-//
-// export function AuthProvider({ children }: { children: React.ReactNode }) {
-//   const [session, setSession] = useState<Session | null>(null);
-//   const [user, setUser] = useState<User | null>(null);
-//   const [isLoading, setIsLoading] = useState(true);
-//
-//   useEffect(() => {
-//     // Vérifier la session existante
-//     supabase.auth.getSession().then(({ data: { session } }) => {
-//       setSession(session);
-//       setUser(session?.user ?? null);
-//       setIsLoading(false);
-//     });
-//
-//     // Écouter les changements d'auth
-//     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-//       setSession(session);
-//       setUser(session?.user ?? null);
-//       setIsLoading(false);
-//     });
-//
-//     return () => subscription.unsubscribe();
-//   }, []);
-//
-//   const signUp = async (email: string, password: string) => {
-//     const { error } = await supabase.auth.signUp({
-//       email,
-//       password,
-//     });
-//     return { error };
-//   };
-//
-//   const signIn = async (email: string, password: string) => {
-//     const { error } = await supabase.auth.signInWithPassword({
-//       email,
-//       password,
-//     });
-//     return { error };
-//   };
-//
-//   const signOut = async () => {
-//     await supabase.auth.signOut();
-//   };
-//
-//   return (
-//     <AuthContext.Provider value={{
-//       session,
-//       user,
-//       isLoading,
-//       signUp,
-//       signIn,
-//       signOut,
-//     }}>
-//       {children}
-//     </AuthContext.Provider>
-//   );
-// }
-//
-// export const useAuth = () => useContext(AuthContext);
-
-
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../library/supabase';
 import { Session, User } from '@supabase/supabase-js';
+
+WebBrowser.maybeCompleteAuthSession();
 
 interface AuthContextType {
   session: Session | null;
@@ -83,7 +13,9 @@ interface AuthContextType {
   isLoading: boolean;
   signUp: (email: string, password: string) => Promise<{ error: any | null }>;
   signIn: (email: string, password: string) => Promise<{ error: any | null }>;
+  signInWithGoogle: () => Promise<{ error: any | null }>;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<{ error: any | null }>;
 }
 
 const AuthContext = createContext<AuthContextType>({} as AuthContextType);
@@ -94,14 +26,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Vérifier la session existante
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
       setIsLoading(false);
     });
 
-    // Écouter les changements d'auth - TYPES AJOUTÉS ✅
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event: string, newSession: Session | null) => {
       setSession(newSession);
       setUser(newSession?.user ?? null);
@@ -112,23 +42,72 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signUp = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-    });
+    const { error } = await supabase.auth.signUp({ email, password });
     return { error };
   };
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
     return { error };
+  };
+
+  const signInWithGoogle = async () => {
+    try {
+      const redirectTo = Linking.createURL('auth/callback');
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo,
+          skipBrowserRedirect: true,
+        },
+      });
+      if (error || !data?.url) {
+        return { error: error ?? new Error('No se pudo iniciar Google OAuth') };
+      }
+      const res = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+      if (res.type === 'success' && res.url) {
+        const parsed = Linking.parse(res.url);
+        const code = parsed.queryParams?.code as string | undefined;
+        if (code) {
+          const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+          return { error: exchangeError };
+        }
+      }
+      return { error: null };
+    } catch (err) {
+      return { error: err };
+    }
   };
 
   const signOut = async () => {
     await supabase.auth.signOut();
+  };
+
+  const deleteAccount = async () => {
+    try {
+      if (user) {
+        // Delete user's financial rows first (RLS also enforces ownership)
+        await Promise.all([
+          supabase.from('transactions').delete().eq('user_id', user.id),
+          supabase.from('dreams').delete().eq('user_id', user.id),
+          supabase.from('goals').delete().eq('user_id', user.id),
+          supabase.from('credits').delete().eq('user_id', user.id),
+          supabase.from('profiles').delete().eq('id', user.id),
+        ]);
+        // Optional RPC function in Supabase to delete auth.users row securely
+        const { error: rpcError } = await supabase.rpc('delete_user_account');
+        if (rpcError) {
+          await supabase.auth.signOut();
+          await AsyncStorage.clear();
+          return { error: null };
+        }
+      }
+      await supabase.auth.signOut();
+      await AsyncStorage.clear();
+      return { error: null };
+    } catch (err) {
+      return { error: err };
+    }
   };
 
   return (
@@ -138,7 +117,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isLoading,
       signUp,
       signIn,
+      signInWithGoogle,
       signOut,
+      deleteAccount,
     }}>
       {children}
     </AuthContext.Provider>

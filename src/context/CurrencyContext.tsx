@@ -1,93 +1,7 @@
-// // src/context/CurrencyContext.tsx
-// import AsyncStorage from "@react-native-async-storage/async-storage";
-// import React, { createContext, useContext, useEffect, useState } from "react";
-//
-// type CurrencyType = "EUR" | "USD" | "GBP" | "CHF" | "ARS";
-//
-// interface CurrencyContextType {
-//   currency: CurrencyType;
-//   setCurrency: (currency: CurrencyType) => void;
-//   formatCurrency: (amount: number) => string;
-// }
-//
-// const CurrencyContext = createContext<CurrencyContextType | undefined>(
-//   undefined,
-// );
-//
-// export const CurrencyProvider = ({
-//   children,
-// }: {
-//   children: React.ReactNode;
-// }) => {
-//   const [currency, setCurrencyState] = useState<CurrencyType>("EUR");
-//
-//   useEffect(() => {
-//     loadCurrency();
-//   }, []);
-//
-//   const loadCurrency = async () => {
-//     try {
-//       const savedCurrency = await AsyncStorage.getItem("@app_currency");
-//       if (
-//         savedCurrency === "EUR" ||
-//         savedCurrency === "USD" ||
-//         savedCurrency === "GBP" ||
-//         savedCurrency === "CHF" ||
-//         savedCurrency === "ARS"
-//       ) {
-//         setCurrencyState(savedCurrency);
-//       }
-//     } catch (error) {
-//       console.error("Erreur chargement devise:", error);
-//     }
-//   };
-//
-//   const setCurrency = async (newCurrency: CurrencyType) => {
-//     setCurrencyState(newCurrency);
-//     try {
-//       await AsyncStorage.setItem("@app_currency", newCurrency);
-//     } catch (error) {
-//       console.error("Erreur sauvegarde devise:", error);
-//     }
-//   };
-//
-//   // const formatCurrency = (amount: number) => {
-//   //   return new Intl.NumberFormat("fr-FR", {
-//   //     // style: "currency",
-//   //     currency: currency,
-//   //     minimumFractionDigits: 2,
-//   //   }).format(amount);
-//   // };
-//
-// //   return (
-// //     <CurrencyContext.Provider value={{ currency, setCurrency, formatCurrency }}>
-// //       {children}
-// //     </CurrencyContext.Provider>
-// //   );
-// // };
-//
-// const formatCurrency = (amount: number) => {
-//   const formattedNumber = new Intl.NumberFormat("fr-FR", {
-//     minimumFractionDigits: 2,
-//     maximumFractionDigits: 2,
-//   }).format(amount);
-//
-//   return `${formattedNumber} ${currency}`;
-// };
-// };
-// export const useCurrency = () => {
-//   const context = useContext(CurrencyContext);
-//   if (!context) {
-//     throw new Error("useCurrency must be used within CurrencyProvider");
-//   }
-//   return context;
-// };
-
-// src/context/CurrencyContext.tsx
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { useLanguage } from "./LanguageContext";
 
-// Liste des principales devises du monde
 export const CURRENCIES = [
   { code: "EUR", name: "Euro", flag: "🇪🇺", symbol: "€" },
   { code: "USD", name: "Dollar US", flag: "🇺🇸", symbol: "$" },
@@ -141,6 +55,7 @@ export const CurrencyProvider = ({
   children: React.ReactNode;
 }) => {
   const [currency, setCurrencyState] = useState<CurrencyType>("EUR");
+  const { locale } = useLanguage();
 
   useEffect(() => {
     loadCurrency();
@@ -175,13 +90,14 @@ export const CurrencyProvider = ({
   };
 
   const formatCurrency = (amount: number) => {
-    // const info = getCurrencyInfo(currency);
-    const formattedNumber = new Intl.NumberFormat("fr-FR", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount);
-
-    return `${formattedNumber} ${currency}`;
+    try {
+      return new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency,
+      }).format(amount);
+    } catch {
+      return `${amount.toFixed(2)} ${currency}`;
+    }
   };
 
   return (
@@ -202,96 +118,3 @@ export const useCurrency = () => {
 };
 
 
-//
-//
-// // src/context/CurrencyContext.tsx
-// import AsyncStorage from "@react-native-async-storage/async-storage";
-// import React, { createContext, useContext, useEffect, useState } from "react";
-//
-// type CurrencyType = "EUR" | "USD" | "GBP" | "CHF" | "ARS";
-//
-// interface CurrencyInfo {
-//   code: CurrencyType;
-//   symbol: string;
-//   name: string;
-//   locale: string;
-//   flag: string;// <-- On ajoute la locale pour chaque devise
-// }
-//
-// export const CURRENCIES: CurrencyInfo[]= [
-//   { code: "EUR", symbol: "€", name: "Euro", locale: "fr-FR" },
-//   { code: "USD", symbol: "$", name: "Dollar US", locale: "en-US" },
-//   { code: "GBP", symbol: "£", name: "Livre Sterling", locale: "en-GB" },
-//   { code: "CHF", symbol: "CHF", name: "Franc Suisse", locale: "fr-CH" },
-//   { code: "ARS", symbol: "$", name: "Peso Argentin", locale: "es-AR" },
-// ];
-//
-// interface CurrencyContextType {
-//   currency: CurrencyType;
-//   setCurrency: (currency: CurrencyType) => void;
-//   formatCurrency: (amount: number) => string;
-//   getCurrencyInfo: (code: CurrencyType) => CurrencyInfo;
-// }
-//
-// const CurrencyContext = createContext<CurrencyContextType | undefined>(undefined);
-//
-// export const CurrencyProvider = ({ children }: { children: React.ReactNode }) => {
-//   const [currency, setCurrencyState] = useState<CurrencyType>("EUR");
-//
-//   useEffect(() => {
-//     loadCurrency();
-//   }, []);
-//
-//   const loadCurrency = async () => {
-//     try {
-//       const savedCurrency = await AsyncStorage.getItem("@app_currency");
-//       const validCurrencies = CURRENCIES.map((c) => c.code);
-//       if (savedCurrency && validCurrencies.includes(savedCurrency as CurrencyType)) {
-//         setCurrencyState(savedCurrency as CurrencyType);
-//       }
-//     } catch (error) {
-//       console.error("Erreur chargement devise:", error);
-//     }
-//   };
-//
-//   const setCurrency = async (newCurrency: CurrencyType) => {
-//     setCurrencyState(newCurrency);
-//     try {
-//       await AsyncStorage.setItem("@app_currency", newCurrency);
-//     } catch (error) {
-//       console.error("Erreur sauvegarde devise:", error);
-//     }
-//   };
-//
-//   const getCurrencyInfo = (code: CurrencyType) => {
-//     return CURRENCIES.find((c) => c.code === code) || CURRENCIES[0];
-//   };
-//
-//   const formatCurrency = (amount: number) => {
-//     const info = getCurrencyInfo(currency);
-//
-//     // Intl.NumberFormat gère automatiquement la position du symbole et les séparateurs selon la locale !
-//     return new Intl.NumberFormat(info.locale, {
-//       style: "currency",
-//       currency: info.code,
-//       minimumFractionDigits: 2,
-//       maximumFractionDigits: 2,
-//     }).format(amount);
-//   };
-//
-//   return (
-//     <CurrencyContext.Provider
-//       value={{ currency, setCurrency, formatCurrency, getCurrencyInfo }}
-//     >
-//       {children}
-//     </CurrencyContext.Provider>
-//   );
-// };
-//
-// export const useCurrency = () => {
-//   const context = useContext(CurrencyContext);
-//   if (!context) {
-//     throw new Error("useCurrency must be used within a CurrencyProvider");
-//   }
-//   return context;
-// };

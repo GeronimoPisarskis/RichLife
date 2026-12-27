@@ -1,6 +1,3 @@
-
-
-
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useState, useEffect } from "react";
@@ -21,18 +18,26 @@ import IslandCard from "../../src/components/IslandCard";
 import { COLORS } from "../../src/constants/colors";
 import { CURRENCIES, useCurrency } from "../../src/context/CurrencyContext";
 import { useLanguage, AVAILABLE_LANGUAGES } from "../../src/context/LanguageContext";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../src/context/ThemeContext";
+import { useAuth } from "../../src/context/AuthContext";
+import { useRouter } from "expo-router";
 import { useDailyReminder } from "../../src/hooks/useDailyReminder";
 import WeeklySummarySettings from "../../src/components/WeeklySummarySettings";
 import { translations } from "../../src/constants/translations";
 
 
+import SwipeTabs from "../../src/components/SwipeTabs";
 
 export default function SystemView() {
+  const insets = useSafeAreaInsets();
+  const bottomPad = Math.max(insets.bottom, 16) + 96;
 
   const { theme, colors, isLoading, toggleTheme } = useTheme();
   const { currency, setCurrency, getCurrencyInfo } = useCurrency();
   const { language, setLanguage, t } = useLanguage();
+  const { user, signOut, deleteAccount } = useAuth();
+  const router = useRouter();
 
   const [biometric, setBiometric] = useState(false);
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
@@ -46,13 +51,7 @@ export default function SystemView() {
       c.name.toLowerCase().includes(searchText.toLowerCase()),
   );
 
-  // const {
-  //   areNotificationsEnabled,
-  //   setNotificationsEnabled,
-  //   sendReminder,
-  // } = useDailyReminder();
 
-  // FIX: une seule variable d'état pour les notifications
   const [notificationsEnabled, setNotificationsEnabledState] = useState(false);
 
   useEffect(() => {
@@ -127,8 +126,9 @@ export default function SystemView() {
   }
 
   return (
+    <SwipeTabs>
     <BackgroundImage imageTheme="default" opacity={0.9} blurRadius={2}>
-      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+      <ScrollView style={styles.container} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottomPad }}>
         <View style={styles.titleContainer}>
           <Text
             style={{
@@ -290,6 +290,43 @@ export default function SystemView() {
         </IslandCard>
 
         {/* Actions */}
+        <IslandCard>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            <Ionicons name="person-circle" size={20} color={colors.text} />{" "}
+            Cuenta y seguridad
+          </Text>
+
+          {user ? (
+            <>
+              <Text style={{ color: colors.textLight, marginBottom: 12 }}>
+                Sesión activa: {user.email}
+              </Text>
+              <TouchableOpacity
+                style={[styles.dangerButton, { backgroundColor: colors.primary, marginBottom: 10 }]}
+                onPress={handleSignOut}
+              >
+                <Ionicons name="log-out" size={20} color="#fff" />
+                <Text style={styles.dangerButtonText}>Cerrar sesión</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.dangerButton]}
+                onPress={handleDeleteAccount}
+              >
+                <Ionicons name="trash" size={20} color="#fff" />
+                <Text style={styles.dangerButtonText}>Eliminar cuenta permanentemente</Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <TouchableOpacity
+              style={[styles.dangerButton, { backgroundColor: colors.primary }]}
+              onPress={() => router.push("/login")}
+            >
+              <Ionicons name="log-in" size={20} color="#fff" />
+              <Text style={styles.dangerButtonText}>Iniciar sesión / Crear cuenta</Text>
+            </TouchableOpacity>
+          )}
+        </IslandCard>
+
         <IslandCard>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
             <Ionicons name="warning" size={20} color={colors.text} />{" "}
@@ -463,6 +500,7 @@ export default function SystemView() {
         </View>
       </Modal>
     </BackgroundImage>
+    </SwipeTabs>
   );
 }
 

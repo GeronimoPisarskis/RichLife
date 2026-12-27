@@ -1,6 +1,3 @@
-
-
-
 import { useEffect, useRef } from "react";
 import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
@@ -9,7 +6,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCurrency } from "../context/CurrencyContext";
 import { loadTransactions } from "../utils/storage";
 
-// Configuration de l'affichage des notifications
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
@@ -25,14 +21,9 @@ const NOTIFICATIONS_ENABLED = "@notifications_enabled";
 
 export function useDailyReminder() {
   const { formatCurrency } = useCurrency();
-  //
-  // const notificationListener = useRef<Notifications.Subscription> | null>(null) ;
-  // const responseListener = useRef<Notifications.Subscription> | null>(null);
   const notificationListener = useRef<Notifications.Subscription | null>(null);
 const responseListener = useRef<Notifications.Subscription | null>(null);
 
-  // FIX: Calculer le budget directement et retourner les valeurs
-  // au lieu de les stocker dans un state et les lire après setState (stale closure)
   const computeBudgetData = async () => {
     try {
       const [dreamsData, goalsData, transactionsData] = await Promise.all([
@@ -180,13 +171,11 @@ const responseListener = useRef<Notifications.Subscription | null>(null);
     });
   };
 
-  // Ajoutez ces constantes en haut du fichier
 const WEEKLY_SUMMARY_ENABLED = "@weekly_summary_enabled";
 const WEEKLY_SUMMARY_DAY = "@weekly_summary_day"; // 0 = dimanche, 1 = lundi, ..., 6 = samedi
 const WEEKLY_SUMMARY_HOUR = "@weekly_summary_hour";
 const WEEKLY_SUMMARY_MINUTE = "@weekly_summary_minute";
 
-// Ajoutez ces fonctions dans le hook
 const getWeeklySummaryEnabled = async (): Promise<boolean> => {
   try {
     const enabled = await AsyncStorage.getItem(WEEKLY_SUMMARY_ENABLED);
@@ -229,7 +218,6 @@ const scheduleWeeklySummary = async () => {
   const enabled = await getWeeklySummaryEnabled();
   if (!enabled) return;
 
-  // Planifier la notification hebdomadaire
   const trigger: Notifications.CalendarTriggerInput = {
     type: Notifications.SchedulableTriggerInputTypes.CALENDAR,
     weekday: day + 1, // CalendarTriggerInput utilise 1-7 (dimanche=1)
@@ -240,7 +228,7 @@ const scheduleWeeklySummary = async () => {
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: "📊 Résumé hebdomadaire",
+      title: "📊 Weekly / Monthly summary",
       body: "Votre rapport financier de la semaine est prêt ! Ouvrez l'application pour le consulter.",
       sound: "default",
       priority: Notifications.AndroidNotificationPriority.HIGH,
@@ -251,22 +239,17 @@ const scheduleWeeklySummary = async () => {
 };
 
 const cancelWeeklySummary = async () => {
-  // Note: Il faudrait idéalement annuler seulement la notification spécifique
-  // Pour simplifier, on recrée toutes les notifications à chaque changement
   await Notifications.cancelAllScheduledNotificationsAsync();
-  // Recréer la notification quotidienne si activée
   const dailyEnabled = await areNotificationsEnabled();
   if (dailyEnabled) {
     await scheduleDailyReminder();
   }
 };
 
-// Envoyer un résumé immédiat (pour tester)
 const sendWeeklySummaryNow = async () => {
   const budgetData = await computeBudgetData();
   const transactions = await loadTransactions();
 
-  // Calculer les totaux de la semaine
   const now = new Date();
   const startOfWeek = new Date(now);
   startOfWeek.setDate(now.getDate() - now.getDay());
@@ -289,8 +272,8 @@ const sendWeeklySummaryNow = async () => {
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: "📊 Résumé de la semaine",
-      body: `Revenus: ${formatCurrency(weekIncome)} | Dépenses: ${formatCurrency(weekExpenses)} | Économies: ${formatCurrency(weekSavings)}`,
+      title: "📊 Summary",
+      body: `Income: ${formatCurrency(weekIncome)} | Expenses: ${formatCurrency(weekExpenses)} | Savings: ${formatCurrency(weekSavings)}`,
       sound: "default",
       priority: Notifications.AndroidNotificationPriority.HIGH,
       data: { screen: "transView" },
@@ -300,86 +283,12 @@ const sendWeeklySummaryNow = async () => {
 };
 
 
-
-  // const registerForPushNotifications = async () => {
-  //   if (!Device.isDevice) {
-  //     console.log("⚠️ Les notifications ne fonctionnent que sur un appareil réel");
-  //     return false;
-  //   }
-
-    // const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    // let finalStatus = existingStatus;
-    //
-    // if (existingStatus !== "granted") {
-    //   const { status } = await Notifications.requestPermissionsAsync();
-    //   finalStatus = status;
-    // }
-
-// const { granted } = await Notifications.getPermissionsAsync();
-// if (!granted) {
-//   const { granted: newGranted } = await Notifications.requestPermissionsAsync();
-//   if (!newGranted) return false;
-// }
-//
-//     if (finalStatus !== "granted") {
-//       console.log("❌ Permissions de notifications refusées");
-//       return false;
-//     }
-//
-//     if (Platform.OS === "android") {
-//       await Notifications.setNotificationChannelAsync("daily_reminder", {
-//         name: "Rappel quotidien",
-//         importance: Notifications.AndroidImportance.HIGH,
-//         vibrationPattern: [0, 250, 250, 250],
-//         sound: "default",
-//       });
-//     }
-//
-//     return true;
-//   };
-
-
-
-
-//   const registerForPushNotifications = async () => {
-//   if (!Device.isDevice) {
-//     console.log("⚠️ Les notifications ne fonctionnent que sur un appareil réel");
-//     return false;
-//   }
-//
-//   const { status: existingStatus } = await Notifications.getPermissionsAsync();
-//   let finalStatus = existingStatus;
-//
-//   if (existingStatus !== 'granted') {
-//     const { status: newStatus } = await Notifications.requestPermissionsAsync();
-//     finalStatus = newStatus;
-//   }
-//
-//   if (finalStatus !== 'granted') {
-//     console.log("❌ Permissions de notifications refusées");
-//     return false;
-//   }
-//
-//   if (Platform.OS === "android") {
-//     await Notifications.setNotificationChannelAsync("daily_reminder", {
-//       name: "Rappel quotidien",
-//       importance: Notifications.AndroidImportance.HIGH,
-//       vibrationPattern: [0, 250, 250, 250],
-//       sound: "default",
-//     });
-//   }
-//
-//   return true;
-// };
-
-
   const registerForPushNotifications = async () => {
   if (!Device.isDevice) {
     console.log("⚠️ Les notifications ne fonctionnent que sur un appareil réel");
     return false;
   }
 
-  // Utilisation de 'as any' pour contourner le typage incorrect
   const { granted } = await Notifications.getPermissionsAsync() as any;
   if (!granted) {
     const { granted: newGranted } = await Notifications.requestPermissionsAsync() as any;
@@ -421,14 +330,12 @@ const sendWeeklySummaryNow = async () => {
     };
   }, []);
 
-  // Mettez à jour le retour du hook
 return {
   registerForPushNotifications,
   scheduleDailyReminder,
   sendReminder,
   areNotificationsEnabled,
   setNotificationsEnabled,
-  // Nouvelles fonctions
   getWeeklySummaryEnabled,
   setWeeklySummaryEnabled,
   getWeeklySummarySchedule,
